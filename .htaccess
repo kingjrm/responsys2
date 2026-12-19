@@ -1,0 +1,29 @@
+RewriteEngine On
+
+# Force HTTPS
+RewriteCond %{HTTPS} off
+RewriteCond %{HTTP:X-Forwarded-Proto} !https [NC]
+RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=302]
+
+# Block specific IP addresses
+<RequireAll>
+    Require all granted
+    Require not ip 2001:41d0:404:200::5c39
+    Require not ip 2a06:98c0:3600::103
+</RequireAll>
+
+# Remove .php extension for files in the root folder
+RewriteCond %{REQUEST_FILENAME} !-d
+RewriteCond %{REQUEST_FILENAME}\.php -f
+RewriteRule ^([a-zA-Z0-9_-]+)$ $1.php [L]
+
+# Deny direct access to .env
+# <Files ".env">
+#     Require all denied
+# </Files>
+
+# Disable directory listing
+Options -Indexes
+
+# Custom error pages
+ErrorDocument 403 /components/forbidden.php

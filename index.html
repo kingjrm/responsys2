@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en" style="overflow-x: hidden; scroll-padding: 80px;">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="initial-scale=1,user-scalable=no,maximum-scale=1,width=device-width">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Responsys - Incident Management System</title>
+    <!-- Standard PNG favicon -->
+    <link rel="icon" type="image/png" href="images/logo.png">
+
+    <!-- Optional: for iOS / Apple devices -->
+    <link rel="apple-touch-icon" href="images/logo.png">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <link rel="stylesheet" href="css/tailwind/style.css?v=2">
+    <link rel="stylesheet" href="css/tailwind/output.css">
+    <!-- Add Leaflet Draw CSS -->
+    <link rel="stylesheet" href="css/leaflet.draw.css">
+
+    <!-- Other Required CSS -->
+    <link rel="stylesheet" href="css/L.Control.Locate.min.css">
+    <link rel="stylesheet" href="css/qgis2web.css">
+    <link rel="stylesheet" href="css/fontawesome-all.min.css">
+    <link rel="stylesheet" href="css/leaflet-search.css">
+    <link rel="stylesheet" href="css/leaflet-measure.css">
+
+    <script src="js/leaflet.js"></script>
+
+    <!-- Add Leaflet Draw JS -->
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>    
+    <!-- Poppins font -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-regular-400.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/webfonts/fa-solid-900.woff2" as="font" type="font/woff2" crossorigin>
+
+    <style>
+        /* Responsive: Move Leaflet controls and filter button down on small screens */
+        @media (max-width: 640px) {
+            .leaflet-top.leaflet-left,
+            .leaflet-top.leaflet-right {
+                top: 80px !important; /* Adjust as needed for your search bar height */
+            }
+            #filter-container {
+                top: 100px !important;
+            }
+            #custom-search-bar {
+                min-width: 300px !important;
+            }
+        }
+    </style>
+</head>
+<body style="overflow-x: hidden;">
+    <!-- Sticky Navigation Bar -->
+    <nav class="sticky top-0 w-full bg-white border-b border-gray-100 shadow-sm z-[9999] transition-shadow duration-300" style="position: fixed !important; left: 0 !important; right: 0 !important;">
+        <div class="container mx-auto px-4 py-4 flex items-center justify-between relative">
+            <div class="flex items-center">
+                <div class="relative h-9 w-9 mr-2">
+                    <div id="logoSkeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-full"></div>
+                    <img id="logoImg" src="images/logo.png" alt="Responsys Logo" class="h-9 w-9 rounded-full" style="display:none;">
+                </div>                
+                <span class="font-bold text-xl text-gray-900 tracking-wide skeleton-text">Responsys</span>
+            </div>
+            <!-- Hamburger and mobile dropdown wrapper -->
+            <div class="relative md:hidden">
+                <!-- Hamburger Button (only visible on small screens) -->
+                <button id="navbar-toggle" class="block text-gray-700 hover:text-blue-600 focus:outline-none text-2xl ml-auto relative z-20">
+                    <i class="fas fa-bars skeleton-text"></i>
+                </button>
+                <!-- Mobile Dropdown (hidden by default, appears below hamburger) -->
+                <div id="mobile-navbar" class="absolute -left-40 top-full mt-2 w-48 bg-white rounded-xl shadow-lg flex-col gap-2 py-4 px-4 z-10 hidden">
+                    <a href="#hero-section" class="block text-gray-700 hover:text-blue-600 font-medium nav-link mb-2 skeleton-text">Home</a>
+                    <a href="incident_report" class="block text-gray-700 hover:text-blue-600 font-medium nav-link mb-2 skeleton-text">Report</a>
+                    <a href="#hazard-map-section" class="block text-gray-700 hover:text-blue-600 font-medium nav-link mb-2 skeleton-text">Hazard Map</a>
+                    <a href="#hotlines-section" class="block text-gray-700 hover:text-blue-600 font-medium nav-link mb-2 skeleton-text">Hotlines</a>
+                    <a href="#faq-section" class="block text-gray-700 hover:text-blue-600 font-medium nav-link mb-2 skeleton-text">FAQs</a>
+                    <hr>
+                    <a href="login" class="block text-gray-700 hover:text-blue-600 font-medium nav-link skeleton-text mt-2">Login</a>
+                </div>
+            </div>
+            <!-- Navigation Links (visible on desktop) -->
+            <div id="navbar-links" class="hidden md:flex flex-row gap-6 items-center">
+                <a href="#hero-section" class="text-gray-700 hover:text-blue-600 font-medium nav-link skeleton-text" id="home-link">Home</a>
+                <a href="incident_report" class="text-gray-700 hover:text-blue-600 font-medium nav-link skeleton-text">Report</a>
+                <a href="#hazard-map-section" class="text-center text-gray-700 hover:text-blue-600 font-medium nav-link skeleton-text">Hazard Map</a>
+                <a href="#hotlines-section" class="text-gray-700 hover:text-blue-600 font-medium nav-link skeleton-text">Hotlines</a>
+                <a href="#faq-section" class="text-gray-700 hover:text-blue-600 font-medium nav-link skeleton-text mr-2">FAQs</a>
+                <a href="login" class="text-gray-700 hover:text-blue-600 font-medium nav-link skeleton-text">Login</a> 
+            </div>
+        </div>
+    </nav>
+
+    <main class="landing">
+        <!-- Hero Section -->
+        <section id="hero-section" class="relative min-h-[65vh] md:h-[75vh]">
+            <!-- Decorative Gradient Orb -->
+            <div class="absolute right-0 top-1/2 transform -translate-y-1/2 w-[420px] h-[420px] bg-gradient-to-br from-blue-400/30 via-indigo-400/20 to-purple-400/30 rounded-full blur-3xl z-0"></div>
+            <div class="container mx-auto px-4 flex flex-col md:flex-row items-center justify-between relative z-10">
+                <!-- Left: Headline and CTA -->
+                <div class="flex-1 md:pr-12 lg:py-6 md:py-0">                    
+                    <div class="bg-white/10 backdrop-blur-md rounded-2xl p-8 animate-fade-in">
+                        <div class="mb-6">
+                            <span class="inline-flex items-center px-4 py-2 bg-blue-600/10 text-black rounded-full font-medium text-sm shadow">
+                                <i class="fas fa-shield-alt mr-2 skeleton-text"></i> 
+                                <span class="skeleton-text">Emergency Report System</span>
+                            </span>
+                        </div>
+                        <h1 
+                            class="font-black mb-8 leading-tight text-black 
+                                text-2xl sm:text-3xl md:text-4xl lg:text-5xl xl:text-6xl skeleton-text"
+                            style="letter-spacing: -2px;">
+                            Preparedness Starts<br>
+                            With You
+                        </h1>
+
+                        <p class="text-base sm:text-lg md:text-xl text-black mb-8 max-w-xl font-light skeleton-text">
+                            Responsys empowers citizens to report incidents and view local hazard maps, helping authorities respond swiftly and efficiently.
+                        </p>
+                        <div class="flex gap-4 flex-wrap">
+                            <a href="incident_report" 
+                            onclick="event.stopPropagation(); window.location.href='incident_report'; return false;" 
+                            class="bg-blue-600 hover:bg-blue-700 text-white py-2 px-4 sm:py-3 sm:px-8 rounded-xl text-base sm:text-lg shadow-lg transition font-semibold" 
+                            style="position: relative; z-index: 9999 !important; cursor: pointer !important; border: none; text-decoration: none !important;">
+                                <span class="skeleton-text">Report an Incident</span>
+                            </a>
+                            <a href="#hazard-map-section" 
+                            class="bg-white text-blue-700 py-2 px-4 sm:py-3 sm:px-8 rounded-xl text-base sm:text-lg border-2 border-blue-600 hover:bg-blue-50 transition shadow font-semibold" 
+                            style="position: relative; z-index: 9999 !important;">
+                                <span class="skeleton-text">View Hazard Map</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Right: Illustration (move up slightly) -->
+                <div class="hidden flex-1 lg:flex justify-end items-center py-12 animate-fade-in delay-200 relative">
+                    <div class="relative" style="top: -40px;">
+                        <div id="residentsSkeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-2xl z-20"></div>
+                        <img id="residentsImg" src="images/residents.png" alt="Residents" class="w-full max-w-md z-10 rounded-2xl" style="display:none;">
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Wave Design -->
+            <div class="absolute bottom-0 left-0 w-full -!z-10 overflow-hidden leading-[0] -mb-28 md:-mb-44">
+                <!-- Primary Wave - Larger wavelength -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320" preserveAspectRatio="none" class="relative block w-full h-[140px] md:h-[220px]">
+                    <path d="M0,192L48,202.7C96,213,192,235,288,229.3C384,224,480,192,576,181.3C672,171,768,181,864,192C960,203,1056,213,1152,208C1248,203,1344,181,1392,170.7L1440,160L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z" fill="#93C5FD" fill-opacity="0.7"></path>
+                </svg>
+                
+                <!-- Secondary Wave - Medium wavelength -->
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320" preserveAspectRatio="none" class="absolute bottom-0 left-0 w-full h-[120px] md:h-[170px] -mt-8 md:-mt-12">
+                    <path d="M0,256L48,245.3C96,235,192,213,288,213.3C384,213,480,235,576,234.7C672,235,768,213,864,186.7C960,160,1056,128,1152,128C1248,128,1344,160,1392,176L1440,192L1440,320L1392,320C1344,320,1248,320,1152,320C1056,320,960,320,864,320C768,320,672,320,576,320C480,320,384,320,288,320C192,320,96,320,48,320L0,320Z" fill="#60A5FA" fill-opacity="0.5"></path>
+                </svg>
+                
+                <!-- Third Wave - Smallest wavelength with blur for faded effect -->
+                <div class="absolute bottom-0 left-0 w-full h-[100px] md:h-[130px] overflow-hidden blur-sm -mt-12 md:-mt-16">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1440 320" preserveAspectRatio="none" class="absolute bottom-0 left-0 w-full h-full">
+                        <path d="M0,320L40,309.3C80,299,160,277,240,250.7C320,224,400,192,480,181.3C560,171,640,181,720,186.7C800,192,880,192,960,176C1040,160,1120,128,1200,128C1280,128,1360,160,1400,176L1440,192L1440,320L1400,320C1360,320,1280,320,1200,320C1120,320,1040,320,960,320C880,320,800,320,720,320C640,320,560,320,480,320C400,320,320,320,240,320C160,320,80,320,40,320L0,320Z" fill="#DBEAFE" fill-opacity="0.4"></path>
+                    </svg>
+                </div>
+            </div>
+            
+            <!-- Floating Particles for Extra Visual Appeal -->
+            <div class="absolute inset-0 z-5 pointer-events-none">
+                <div class="absolute top-[20%] left-[10%] w-2 h-2 bg-blue-300 rounded-full animate-float opacity-70"></div>
+                <div class="absolute top-[60%] right-[20%] w-3 h-3 bg-indigo-300 rounded-full animate-float-delayed opacity-70"></div>
+                <div class="absolute bottom-[30%] left-[30%] w-2 h-2 bg-purple-300 rounded-full animate-float-slow opacity-70"></div>
+                <div class="absolute top-[40%] right-[10%] w-1 h-1 bg-white rounded-full animate-float opacity-70"></div>
+                <div class="absolute bottom-[20%] right-[40%] w-2 h-2 bg-blue-200 rounded-full animate-float-delayed opacity-70"></div>
+            </div>
+        </section>
+
+        <button id="toggle-events-btn" class="fixed right-4 bottom-4 z-[9999] bg-blue-600 text-white rounded-full shadow-lg w-12 h-12 flex items-center justify-center md:hidden"
+            style="display: none;">
+            <i class="fas fa-list skeleton-text"></i>
+        </button>
+
+        <!-- Recent Events Card -->
+        <div id="recent-events-card" class="fixed right-4 bottom-4 z-[9999] bg-white p-4 rounded-lg shadow-xl text-gray-800 
+            w-[220px] sm:w-[240px] md:w-[320px] 
+            max-w-full
+            transition-all duration-300 hover:shadow-2xl">
+
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h3 class="font-bold text-lg skeleton-text">Recent Events</h3>
+                    <span class="text-xs text-gray-500 skeleton-text">Live Updates</span>
+                </div>
+
+                <button id="close-events-card" class="ml-2 text-gray-400 hover:text-red-500 text-lg px-2 py-1 rounded-full focus:outline-none" title="Close">
+                    <i class="fas fa-times skeleton-text"></i>
+                </button>
+            </div>
+
+            <div class="max-h-[120px] sm:max-h-[160px] md:max-h-[200px] overflow-y-auto scrollbar-thin scrollbar-thumb-gray-300 scrollbar-track-gray-100 scrollbar-thumb-rounded-full scrollbar-track-rounded-full">
+                <ul class="space-y-3 recent-events-list"></ul>
+            </div>
+        </div>
+
+        <!-- Features Section -->
+        <section class="pt-48 md:pt-64 pb-12 md:pb-16 bg-white">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl sm:text-3xl md:text-4xl text-center mb-4" style="font-weight: 600;"><span class="skeleton-text">Features</span></h2>
+                <p class="text-center text-gray-600 mb-8 md:mb-12 max-w-2xl mx-auto text-sm md:text-base"><span class="skeleton-text">Our Incident Management System helps citizens report emergencies or problems in their community quickly and easily. It keeps everything organized so the right people can respond faster and more efficiently, making your community safer and more prepared.</span></p>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 md:gap-8">
+                    <!-- Feature Card 1 -->
+                    <div class="transition-all duration-300 hover:-translate-y-1">
+                        <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 text-center h-full flex flex-col">
+                            <div class="flex justify-center items-center w-12 h-12 bg-orange-100 text-orange-500 rounded-full mx-auto mb-4 flex-shrink-0">
+                                <i class="fas fa-map-marker-alt text-xl skeleton-text"></i>
+                            </div>
+                            <h3 class="font-bold text-lg md:text-xl mb-2 skeleton-text">Incident Management</h3>
+                            <p class="text-gray-600 text-sm flex-grow skeleton-text">Efficiently log and track incidents with detailed information and updates.</p>
+                        </div>
+                    </div>
+
+                    <!-- Feature Card 2 -->
+                    <div class="transition-all duration-300 hover:-translate-y-1">
+                        <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 text-center h-full flex flex-col">
+                            <div class="flex justify-center items-center w-12 h-12 bg-green-100 text-green-500 rounded-full mx-auto mb-4 flex-shrink-0">
+                                <i class="fas fa-shield-alt text-xl skeleton-text"></i>
+                            </div>
+                            <h3 class="font-bold text-lg md:text-xl mb-2 skeleton-text">Hazard Mapping</h3>
+                            <p class="text-gray-600 text-sm flex-grow skeleton-text">Visualize hazard-prone areas on an interactive map for better situational awareness.</p>
+                        </div>
+                    </div>
+
+                    <!-- Feature Card 3 -->
+                    <div class="transition-all duration-300 hover:-translate-y-1">
+                        <div class="bg-white p-6 rounded-lg shadow-md hover:shadow-xl transition-shadow duration-300 text-center h-full flex flex-col">
+                            <div class="flex justify-center items-center w-12 h-12 bg-blue-100 text-blue-500 rounded-full mx-auto mb-4 flex-shrink-0">
+                                <i class="fas fa-chart-bar text-xl skeleton-text"></i>
+                            </div>
+                            <h3 class="font-bold text-lg md:text-xl mb-2 skeleton-text">Analytics & Reports</h3>
+                            <p class="text-gray-600 text-sm flex-grow skeleton-text">Generate insightful reports and analyze incident data for informed decision-making.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Map Section -->
+        <section id="hazard-map-section" class="py-12 md:py-16 bg-white" style="scroll-margin-top: 80px; padding-top: 80px;">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl sm:text-3xl md:text-4xl text-center mb-4" style="font-weight: 600;"><span class="skeleton-text">Hazard Map</span></h2>
+                <p class="text-center text-gray-600 mb-8 md:mb-12 max-w-2xl mx-auto text-sm md:text-base">
+                    <span class="skeleton-text">View and monitor potential hazards in your area. Stay informed about current situations and affected locations.</span>
+                </p>
+                
+                <div class="relative w-full h-[600px] rounded-xl border overflow-hidden shadow-lg p-4 sm:p-6">
+                    <div id="loader-container2" class="absolute inset-0 bg-white/90 flex items-center justify-center">
+                        <img id="loading-gif" src="images/loading.gif" alt="Loading..." class="loader-gif">                            
+                    </div>
+                        
+                    <!-- Map Container -->
+                    <div id="citizenMap" class="w-full h-full relative"></div>
+
+                    <div class="absolute left-1/2 top-8 z-[998] -translate-x-1/2">
+                        <div id="custom-search-bar" class="flex items-center bg-white rounded-xl shadow px-4 py-2 border border-gray-200 relative" style="min-width: 300px;">
+                            <img src="images/logo.png" alt="Logo" class="w-8 h-8 mr-3" />
+                            <input id="search-input" type="text" placeholder="Search buildings..." autocomplete="off"
+                                class="flex-1 bg-transparent border-0 focus:ring-0 text-base text-gray-800 placeholder-gray-400 pr-10" />
+                            <button id="search-btn" class="absolute right-4 top-1/2 -translate-y-1/2 text-gray-400 hover:text-indigo-600 text-xl">
+                                <i class="fa fa-search" id="search-icon"></i>
+                                <i class="fa fa-times" id="clear-icon" style="display: none;"></i>
+                            </button>
+                        </div>
+                        <div id="search-suggestions" class="hidden absolute left-0 right-0 mt-2 bg-white rounded-xl shadow border border-gray-200 overflow-y-auto"></div>
+                    </div>
+                    
+                    <!-- Legend Container -->
+                    <div id="legend" class="absolute bottom-4 text-[14px] sm:text-base left-4 bg-white rounded-lg shadow-md border border-gray-200 scale-90 sm:scale-100 transform-origin-bottom-left" style="color: #444444; z-index: 900 !important;">
+                        <h4 class="mb-2 font-semibold text-sm sm:text-base">Legend</h4>
+                        <ul id="legend-list" class="list-none p-0 m-0 text-xs sm:text-sm">
+                            <li class="flex items-center">
+                                <span style="background: rgba(190,178,151,1.0); width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 5px;"></span>
+                                <span>Buildings</span>
+                            </li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Filter Button & Dropdown -->
+                    <div id="filter-container" class="absolute top-4 right-4 z-[999] scale-90 sm:scale-100 transform-origin-top-right">
+                        <button id="filterBtn" class="bg-white p-1.5 sm:p-2 rounded-full shadow hover:bg-gray-100 hover:scale-105 hover:shadow-lg transition-all duration-300 w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center">
+                            <i class="fa-solid fa-filter text-gray-700 text-sm sm:text-base"></i>
+                        </button>
+                        <div id="filterDropdown" class="hidden mt-2 bg-white rounded-xl shadow-lg border border-gray-200 p-1.5 sm:p-2 min-w-[160px] sm:min-w-[200px] max-w-[240px] sm:max-w-[280px]">
+                            <p class="font-semibold mb-2 text-xs sm:text-sm text-gray-700 px-1.5 sm:px-2">Filter by Hazard Type</p>
+                            <ul id="filter-list" class="space-y-0.5 sm:space-y-1 text-xs sm:text-sm">
+                                <!-- Filter options will be added here dynamically -->
+                            </ul>
+                            <button id="clearFilterBtn" class="w-full bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-800 rounded-lg py-2 px-2.5 text-xs sm:text-sm font-medium cursor-pointer transition-all mt-1.5 sm:mt-2">Show All Hazards</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- Process Section -->
+        <section class="py-12 md:py-16 bg-white">
+            <div class="container mx-auto px-4">
+                <h2 class="text-2xl sm:text-3xl md:text-4xl text-center mb-4" style="font-weight: 600;"><span class="skeleton-text">Our Process</span></h2>
+                <p class="text-center text-gray-600 mb-12"><span class="skeleton-text">Let us look at the process of our system, Responsys.</span></p>
+
+                <div class="relative max-w-6xl mx-auto">
+                    <!-- Step 1: Text | Image -->
+                    <div class="flex flex-col md:flex-row items-center gap-8 mb-16">
+                        <!-- TEXT: force order-1 on small screens -->
+                        <div class="w-full h-full md:w-1/2 order-1 md:order-1">                                                    
+                            <h3 class="font-bold text-lg sm:text-xl md:text-[35px] mb-4" style="font-weight: 600;"><span class="skeleton-text">Report your incident in seconds</span></h3>
+                            <p class="text-sm sm:text-base md:text-[17px] text-gray-800 mb-4"><span class="skeleton-text text-sm">Click the "Report an Incident" at the top section of the website then fill in the necessary requirements:</span></p>
+                            <ul class="text-sm sm:text-base md:text-[17px] list-disc pl-5 text-gray-800 space-y-2">
+                                <li><span class="skeleton-text">Location</span></li>
+                                <li><span class="skeleton-text">Add Photo</span></li>
+                                <li><span class="skeleton-text">Description</span></li>
+                            </ul>
+                        </div>
+                        <!-- IMAGE: force order-2 on small screens -->
+                        <div class="w-full md:w-1/2 order-2 md:order-2 relative">
+                            <div id="process1Skeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-lg z-20"></div>
+                            <img id="process1Img" src="images/process1.png" alt="Report Process" class="w-full rounded-lg shadow-lg z-10" style="display:none;">
+                        </div>
+                    </div>
+        
+                    <div class="hidden lg:flex border-t border-gray-300"></div>
+        
+                    <!-- Step 2: Image | Text -->
+                    <div class="flex flex-col md:flex-row items-center gap-8 mb-16 mt-10">
+                        <!-- IMAGE: force order-2 on small screens -->
+                        <div class="w-full md:w-1/2 order-2 md:order-1 relative">
+                            <div id="process2Skeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-lg z-20"></div>
+                            <img id="process2Img" src="images/process2.png" alt="MDRRMO Process" class="w-full rounded-lg shadow-lg z-10" style="display:none;">
+                        </div>
+                        <!-- TEXT: force order-1 on small screens -->
+                        <div class="w-full md:w-1/2 order-1 md:order-2">
+                            <h3 class="font-bold text-lg sm:text-xl md:text-[35px] mb-4" style="font-weight: 600;"><span class="skeleton-text">Reports will be in the hands of MDRRMO of Padre Garcia</span></h3>
+                            <p class="text-sm sm:text-base md:text-[17px] text-gray-800"><span class="skeleton-text">They will be in charge of navigating the responders and recording the incidents that took place on your location.</span></p>
+                        </div>
+                    </div>
+        
+                    <div class="hidden lg:flex border-t border-gray-300"></div>
+        
+                    <!-- Step 3: Text | Image -->
+                    <div class="flex flex-col md:flex-row items-center gap-8 mt-10">
+                        <!-- TEXT: force order-1 on small screens -->
+                        <div class="w-full md:w-1/2 order-1 md:order-1">
+                            <h3 class="font-bold text-lg sm:text-xl md:text-[35px] mb-4" style="font-weight: 600;"><span class="skeleton-text">Respondents will be sent by the Office immediately after validation</span></h3>
+                            <p class="text-sm sm:text-base md:text-[17px] text-gray-800"><span class="skeleton-text">It all vary depending on what incident takes place.</span></p>
+                        </div>
+                        <!-- IMAGE: force order-2 on small screens -->
+                        <div class="w-full md:w-1/2 order-2 md:order-2 relative">
+                            <div id="process3Skeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-lg z-20"></div>
+                            <img id="process3Img" src="images/process3.png" alt="Validation Process" class="w-full rounded-lg shadow-lg z-10" style="display:none;">
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Hotline Numbers Section -->
+        <section id="hotlines-section" class="py-12 md:py-16 bg-gradient-to-br from-gray-50 to-blue-50">
+            <div class="container mx-auto px-4">
+                <!-- Section Header - Enhanced blue overlay -->
+                <div class="container mx-auto p-8 rounded-2xl shadow-lg relative overflow-hidden mb-8 hotline-header">
+                    <!-- Background image - Ensure full coverage -->
+                    <div class="absolute inset-0 z-0">
+                        <img src="images/mun-bg-image.png" alt="Municipality Building" class="w-full h-full object-cover">
+                    </div>
+                    
+                    <!-- Modified darker grayish-blue overlay -->
+                    <div class="absolute inset-0 bg-gradient-to-br from-slate-800/75 to-slate-900/85 z-10"></div>
+                    <div class="relative z-20 text-center">
+                        <!-- Title -->
+                        <p class="text-xl sm:text-2xl md:text-3xl font-bold text-white tracking-wide drop-shadow-md">
+                            <span class="skeleton-text">Padre Garcia</span>
+                        </p>
+                        <!-- Subtitle -->
+                        <p class="mt-1 text-sm sm:text-base md:text-xl font-semibold text-white tracking-[0.2em] uppercase drop-shadow-md">
+                            <span class="skeleton-text">Hotline Numbers</span>
+                        </p>
+                        <!-- Tagline -->
+                        <p class="mt-2 text-xs sm:text-sm md:text-base text-white drop-shadow-sm">
+                            <span class="skeleton-text">Emergency Contact Information</span>
+                        </p>
+                    </div>
+                </div>
+        
+                <!-- Table Container -->
+                <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full">
+                            <thead class="bg-white text-black border-b border-gray-200">
+                                <tr>
+                                    <th class="px-6 py-4 text-left text-xs sm:text-sm md:text-base font-semibold"><span class="skeleton-text">Office</span></th>
+                                    <th class="px-6 py-4 text-left text-xs sm:text-sm md:text-base font-semibold"><span class="skeleton-text">Contact Numbers</span></th>
+                                    <th class="px-6 py-4 text-center text-xs sm:text-sm md:text-base font-semibold w-20"><span class="skeleton-text">Info</span></th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-200">
+                                <!-- Philippine National Police -->
+                                <tr class="hover:bg-gray-50 transition-colors duration-200">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-shield-alt text-black mr-2 text-lg skeleton-text"></i>
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Philippine National Police</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-1 text-xs sm:text-sm md:text-base text-gray-600">
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:(043) 515-0209" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">(043) 515-0209</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:116" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">116</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-mobile-alt mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:0905-292-4038" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">0905-292-4038</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-mobile-alt mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:0928-663-7762" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">0928-663-7762</span>
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-center">
+                                        <button type="button" onclick="showOfficeInfo('pnp')" class="p-2 text-black hover:text-gray-700 rounded-full transition-colors duration-200 text-xs sm:text-sm md:text-base">
+                                            <i class="fas fa-info-circle skeleton-text"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+        
+                                <!-- Bureau of Fire Protection -->
+                                <tr class="hover:bg-gray-50 transition-colors duration-200">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-fire text-black mr-2 text-lg skeleton-text"></i>
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Bureau of Fire Protection</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-1 text-xs sm:text-sm md:text-base text-gray-600">
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:(043) 515-1177" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">(043) 515-1177</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:177" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">177</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-mobile-alt mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:0966-671-5388" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">0966-671-5388</span>
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-center">
+                                        <button onclick="showOfficeInfo('bfp')" class="p-2 text-black hover:text-gray-700 rounded-full transition-colors duration-200 text-xs sm:text-sm md:text-base">
+                                            <i class="fas fa-info-circle skeleton-text"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+        
+                                <!-- Municipal Disaster Risk Reduction & Management Office -->
+                                <tr class="hover:bg-gray-50 transition-colors duration-200">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-exclamation-triangle text-black mr-2 text-lg skeleton-text"></i>
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Municipal Disaster Risk Reduction & Management Office</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-1 text-xs sm:text-sm md:text-base text-gray-600">
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:(043) 515-7424" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">(043) 515-7424</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-mobile-alt mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:0977-801-1557" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">0977-801-1557</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-mobile-alt mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:0919-611-6180" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">0919-611-6180</span>
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-center">
+                                        <button onclick="showOfficeInfo('mdrrmo')" class="p-2 text-black hover:text-gray-700 rounded-full transition-colors duration-200 text-xs sm:text-sm md:text-base">
+                                            <i class="fas fa-info-circle skeleton-text"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+        
+                                <!-- Municipal Health Office -->
+                                <tr class="hover:bg-gray-50 transition-colors duration-200">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-heartbeat text-black mr-2 text-lg skeleton-text"></i>
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Municipal Health Office</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-1 text-xs sm:text-sm md:text-base text-gray-600">
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:(043) 515-9344" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">(043) 515-9344</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-mobile-alt mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:0917-188-3838" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">0917-188-3838</span>
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-center">
+                                        <button onclick="showOfficeInfo('mho')" class="p-2 text-black hover:text-gray-700 rounded-full transition-colors duration-200 text-xs sm:text-sm md:text-base">
+                                            <i class="fas fa-info-circle skeleton-text"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+        
+                                <!-- Municipal Social Welfare & Development Office -->
+                                <tr class="hover:bg-gray-50 transition-colors duration-200">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-hands-helping text-black mr-2 text-lg skeleton-text"></i>
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Municipal Social Welfare & Development Office</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-1 text-xs sm:text-sm md:text-base text-gray-600">
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:(043) 515-9341" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">(043) 515-9341</span>
+                                                </a>
+                                            </p>
+                                            <p><i class="fas fa-mobile-alt mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:0933-879-3128" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">0933-879-3128</span>
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-center">
+                                        <button onclick="showOfficeInfo('mswdo')" class="p-2 text-black hover:text-gray-700 rounded-full transition-colors duration-200 text-xs sm:text-sm md:text-base">
+                                            <i class="fas fa-info-circle skeleton-text"></i>
+                                        </button>
+                                    </td>
+                                </tr> 
+        
+                                <!-- Mayor's Office -->
+                                <tr class="hover:bg-gray-50 transition-colors duration-200">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-crown text-black mr-2 text-lg skeleton-text"></i>
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Mayor's Office</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-1 text-xs sm:text-sm md:text-base text-gray-600">
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:(043) 515-9207" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">(043) 515-9207</span>
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-center">
+                                        <button onclick="showOfficeInfo('mayor')" class="p-2 text-black hover:text-gray-700 rounded-full transition-colors duration-200 text-xs sm:text-sm md:text-base">
+                                            <i class="fas fa-info-circle skeleton-text"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+        
+                                <!-- Vice Mayor's Office -->
+                                <tr class="hover:bg-gray-50 transition-colors duration-200">
+                                    <td class="px-6 py-4">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-user-tie text-black mr-2 text-lg skeleton-text"></i>
+                                            <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Vice Mayor's Office</span>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4">
+                                        <div class="space-y-1 text-xs sm:text-sm md:text-base text-gray-600">
+                                            <p><i class="fas fa-phone mr-2 text-gray-600 skeleton-text"></i>
+                                                <a href="tel:(043) 515-9208" class="hover:text-blue-600 hover:underline">
+                                                    <span class="skeleton-text">(043) 515-9208</span>
+                                                </a>
+                                            </p>
+                                        </div>
+                                    </td>
+                                    <td class="px-6 py-4 text-center">
+                                        <button onclick="showOfficeInfo('vice-mayor')" class="p-2 text-black hover:text-gray-700 rounded-full transition-colors duration-200 text-xs sm:text-sm md:text-base">
+                                            <i class="fas fa-info-circle skeleton-text"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+        
+        <!-- FAQ Section -->
+        <section id="faq-section" class="py-12 md:py-20 bg-white relative overflow-hidden">
+            <!-- Background Elements -->
+            <div class="absolute top-0 right-0 w-80 h-80 bg-blue-50 rounded-full opacity-70 blur-3xl -translate-y-1/4 translate-x-1/4"></div>
+            <div class="absolute bottom-0 left-0 w-64 h-64 bg-indigo-50 rounded-full opacity-70 blur-3xl translate-y-1/4 -translate-x-1/4"></div>
+            <div class="container mx-auto px-4 relative z-10">
+                <!-- Section Header -->
+                <div class="text-center max-w-3xl mx-auto mb-12">
+                    <h2 class="text-xl sm:text-2xl md:text-4xl text-center mb-4 font-semibold"><span class="skeleton-text">Frequently Asked Questions</span></h2>
+                    <p class="text-gray-600 text-xs sm:text-sm md:text-base"><span class="skeleton-text">Find answers to common questions about emergency response and incident reporting</span></p>
+                </div>
+                
+                <!-- FAQ Container -->
+                <div class="max-w-4xl mx-auto">
+                    <!-- FAQ Category Tabs -->
+                    <div class="flex flex-wrap justify-center gap-3 mb-10">
+                        <button class="faq-tab active px-4 py-2 rounded-full text-xs sm:text-sm md:text-base font-medium" data-category="general"><span class="skeleton-text">General</span></button>
+                        <button class="faq-tab px-4 py-2 rounded-full text-xs sm:text-sm md:text-base font-medium" data-category="reporting"><span class="skeleton-text">Reporting</span></button>
+                        <button class="faq-tab px-4 py-2 rounded-full text-xs sm:text-sm md:text-base font-medium" data-category="emergency"><span class="skeleton-text">Emergency Response</span></button>
+                        <button class="faq-tab px-4 py-2 rounded-full text-xs sm:text-sm md:text-base font-medium" data-category="system"><span class="skeleton-text">System Usage</span></button>
+                    </div>
+                    
+                    <!-- FAQ Items -->
+                    <div class="space-y-4 faq-items" id="general">
+                        <!-- FAQ Item 1 -->
+                        <div class="faq-item bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <button class="faq-question w-full flex items-center justify-between p-5 text-left">
+                                <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">What is Responsys and how does it work?</span>
+                                <svg class="faq-arrow w-5 h-5 text-gray-500 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="faq-answer px-5 pb-5 hidden relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-indigo-50/40 rounded-b-xl">
+                                <div class="border-t border-blue-100/40 pt-4 relative z-10">
+                                    <p class="text-blue-600 text-xs sm:text-sm md:text-base leading-relaxed mb-3"><span class="skeleton-text">Responsys is an incident management system for Padre Garcia that allows citizens to report emergencies or hazards. The system routes these reports to the Municipal Disaster Risk Reduction & Management Office (MDRRMO), who then coordinates the appropriate response teams. The platform also provides hazard mapping and emergency contact information to help the community stay prepared.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- FAQ Item 2 -->
+                        <div class="faq-item bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <button class="faq-question w-full flex items-center justify-between p-5 text-left">
+                                <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">Who should I contact during an emergency?</span>
+                                <svg class="faq-arrow w-5 h-5 text-gray-500 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="faq-answer px-5 pb-5 hidden relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-indigo-50/40 rounded-b-xl">
+                                <div class="border-t border-blue-100/40 pt-4 relative z-10">
+                                    <p class="text-blue-600 text-xs sm:text-sm md:text-base leading-relaxed mb-3"><span class="skeleton-text">During emergencies, you should contact the appropriate agency based on the type of emergency:</span></p>
+                                    <ul class="mt-2 space-y-1 text-xs sm:text-sm md:text-base text-gray-600 list-disc pl-5">
+                                        <li><span class="skeleton-text">For medical emergencies: Municipal Health Office at (043) 515-9344</span></li>
+                                        <li><span class="skeleton-text">For fire: Bureau of Fire Protection at (043) 515-1177 or 177</span></li>
+                                        <li><span class="skeleton-text">For police assistance: PNP at (043) 515-0209 or 116</span></li>
+                                        <li><span class="skeleton-text">For disaster-related emergencies: MDRRMO at (043) 515-7424</span></li>
+                                    </ul>
+                                    <p class="mt-2 text-gray-600 text-xs sm:text-sm md:text-base"><span class="skeleton-text">You can also use the Responsys platform to submit a report online.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- FAQ Item 3 -->
+                        <div class="faq-item bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <button class="faq-question w-full flex items-center justify-between p-5 text-left">
+                                <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">What should I do to prepare for disasters?</span>
+                                <svg class="faq-arrow w-5 h-5 text-gray-500 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="faq-answer px-5 pb-5 hidden relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-indigo-50/40 rounded-b-xl">
+                                <div class="border-t border-blue-100/40 pt-4 relative z-10">
+                                    <p class="text-blue-600 text-xs sm:text-sm md:text-base leading-relaxed mb-3"><span class="skeleton-text">To prepare for disasters, you should:</span></p>
+                                    <ul class="mt-2 space-y-1 text-xs sm:text-sm md:text-base text-gray-600 list-disc pl-5">
+                                        <li><span class="skeleton-text">Create an emergency plan with your family</span></li>
+                                        <li><span class="skeleton-text">Prepare an emergency kit with food, water, medicines, and important documents</span></li>
+                                        <li><span class="skeleton-text">Know your evacuation routes and community evacuation centers</span></li>
+                                        <li><span class="skeleton-text">Stay informed through official channels and the Responsys hazard map</span></li>
+                                        <li><span class="skeleton-text">Keep emergency contact numbers readily available</span></li>
+                                    </ul>
+                                    <p class="mt-2 text-gray-600 text-xs sm:text-sm md:text-base"><span class="skeleton-text">The MDRRMO also conducts regular disaster preparedness training sessions that you can attend.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Reporting FAQs (Hidden by Default) -->
+                    <div class="space-y-4 faq-items hidden" id="reporting">
+                        <!-- FAQ Item 1 -->
+                        <div class="faq-item bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <button class="faq-question w-full flex items-center justify-between p-5 text-left">
+                                <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">How do I report an incident on Responsys?</span>
+                                <svg class="faq-arrow w-5 h-5 text-gray-500 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="faq-answer px-5 pb-5 hidden relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-indigo-50/40 rounded-b-xl">
+                                <div class="border-t border-blue-100/40 pt-4 relative z-10">
+                                    <p class="text-blue-600 text-xs sm:text-sm md:text-base leading-relaxed mb-3"><span class="skeleton-text">To report an incident on Responsys:</span></p>
+                                    <ol class="mt-2 space-y-1 text-xs sm:text-sm md:text-base text-gray-600 list-decimal pl-5">
+                                        <li><span class="skeleton-text">Click on the "Report an Incident" button in the navigation bar</span></li>
+                                        <li><span class="skeleton-text">Fill in the required information about the incident location</span></li>
+                                        <li><span class="skeleton-text">Capture a photo</span></li>
+                                        <li><span class="skeleton-text">Provide a detailed description of the incident</span></li>
+                                        <li><span class="skeleton-text">Submit your report</span></li>
+                                    </ol>
+                                    <p class="mt-2 text-gray-600 text-xs sm:text-sm md:text-base"><span class="skeleton-text">Your report will be immediately received by the MDRRMO for verification and action.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- FAQ Item 2 -->
+                        <div class="faq-item bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <button class="faq-question w-full flex items-center justify-between p-5 text-left">
+                                <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">What details should I include in my incident report?</span>
+                                <svg class="faq-arrow w-5 h-5 text-gray-500 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="faq-answer px-5 pb-5 hidden relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-indigo-50/40 rounded-b-xl">
+                                <div class="border-t border-blue-100/40 pt-4 relative z-10">
+                                    <p class="text-blue-600 text-xs sm:text-sm md:text-base leading-relaxed mb-3">
+                                        <span class="skeleton-text">Please include the following details in your incident report to help responders act quickly and accurately:</span>
+                                    </p>
+                                    <ul class="mt-2 space-y-1 text-xs sm:text-sm md:text-base text-gray-600 list-disc pl-5">
+                                        <li><span class="skeleton-text">Exact location (address or nearby landmarks)</span></li>
+                                        <li><span class="skeleton-text">Type of incident (e.g., fire, flood, accident)</span></li>
+                                        <li><span class="skeleton-text">Time the incident happened or was noticed</span></li>
+                                        <li><span class="skeleton-text">Number of people affected or at risk</span></li>
+                                        <li><span class="skeleton-text">Current status (ongoing, contained, worsening, etc.)</span></li>
+                                        <li><span class="skeleton-text">Photo of the incident</span></li>
+                                        <li><span class="skeleton-text">Your contact information for follow-up</span></li>
+                                    </ul>
+                                    <p class="mt-2 text-gray-600 text-xs sm:text-sm md:text-base">
+                                        <span class="skeleton-text">The more complete your report, the better our team can respond.</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Emergency Response FAQs (Hidden by Default) -->
+                    <div class="space-y-4 faq-items hidden" id="emergency">
+                        <!-- FAQ Items for Emergency Response -->
+                        <div class="faq-item bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <button class="faq-question w-full flex items-center justify-between p-5 text-left">
+                                <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">How long does it take for emergency responders to arrive?</span>
+                                <svg class="faq-arrow w-5 h-5 text-gray-500 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="faq-answer px-5 pb-5 hidden relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-indigo-50/40 rounded-b-xl">
+                                <div class="border-t border-blue-100/40 pt-4 relative z-10">
+                                    <p class="text-blue-600 text-xs sm:text-sm md:text-base leading-relaxed mb-3"><span class="skeleton-text">Response times vary depending on several factors:</span></p>
+                                    <ul class="mt-2 space-y-1 text-xs sm:text-sm md:text-base text-gray-600 list-disc pl-5">
+                                        <li><span class="skeleton-text">Type and severity of the emergency</span></li>
+                                        <li><span class="skeleton-text">Location and distance from response units</span></li>
+                                        <li><span class="skeleton-text">Current weather and road conditions</span></li>
+                                        <li><span class="skeleton-text">Available resources and concurrent emergencies</span></li>
+                                    </ul>
+                                    <p class="mt-2 text-gray-600 text-xs sm:text-sm md:text-base"><span class="skeleton-text">In Padre Garcia, the MDRRMO aims to respond to high-priority emergencies within 5-10 minutes in the town proper and 10-20 minutes in outlying barangays. For non-life-threatening situations, response times may be longer.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- System Usage FAQs (Hidden by Default) -->
+                    <div class="space-y-4 faq-items hidden" id="system">
+                        <!-- FAQ Items for System Usage -->
+                        <div class="faq-item bg-white rounded-xl border border-gray-200 overflow-hidden shadow-sm hover:shadow-md transition-all">
+                            <button class="faq-question w-full flex items-center justify-between p-5 text-left">
+                                <span class="font-medium text-gray-900 text-xs sm:text-sm md:text-base skeleton-text">How do I use the hazard map?</span>
+                                <svg class="faq-arrow w-5 h-5 text-gray-500 transition-transform" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="6 9 12 15 18 9"></polyline>
+                                </svg>
+                            </button>
+                            <div class="faq-answer px-5 pb-5 hidden relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-indigo-50/40 rounded-b-xl">
+                                <div class="border-t border-blue-100/40 pt-4 relative z-10">
+                                    <p class="text-blue-600 text-xs sm:text-sm md:text-base leading-relaxed mb-3"><span class="skeleton-text">To use the hazard map:</span></p>
+                                    <ol class="mt-2 space-y-1 text-xs sm:text-sm md:text-base text-gray-600 list-decimal pl-5">
+                                        <li><span class="skeleton-text">Navigate to the Hazard Map section on the homepage</span></li>
+                                        <li><span class="skeleton-text">Use the zoom controls (+/-) to zoom in or out</span></li>
+                                        <li><span class="skeleton-text">Click and drag to move around the map</span></li>
+                                        <li><span class="skeleton-text">Use the filter button to show specific types of hazards</span></li>
+                                        <li><span class="skeleton-text">Click on hazard markers to view more details</span></li>
+                                    </ol>
+                                    <p class="mt-2 text-gray-600 text-xs sm:text-sm md:text-base"><span class="skeleton-text">The map shows current hazards, flood-prone areas, landslide-prone areas, and other potential disaster zones in Padre Garcia.</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Need More Help Section -->
+                    <div class="mt-12 text-center p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-2xl">
+                        <h3 class="text-base sm:text-lg md:text-xl font-semibold mb-2"><span class="skeleton-text">Still have questions?</span></h3>
+                        <p class="text-gray-600 text-xs sm:text-sm md:text-base mb-4"><span class="skeleton-text">If you couldn't find the answer you were looking for, please email our support team.</span></p>
+                        <div class="flex flex-wrap justify-center gap-4">
+                            <a href="mailto:info@responsysgarcia.com" class="inline-flex items-center px-4 py-2 bg-white border border-blue-600 text-blue-700 rounded-lg hover:bg-blue-50 transition text-xs sm:text-sm md:text-base">
+                                <i class="fas fa-envelope mr-2"></i> <span class="skeleton-text">Email Support</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Community Highlights Section -->
+        <section class="w-full bg-white py-6 md:py-8 -mt-8 md:-mt-16 relative z-10">
+            <div class="container mx-auto px-4 flex flex-col items-center">     
+                <h2 class="text-xl sm:text-2xl md:text-4xl text-center mb-4" style="font-weight: 600;"><span class="skeleton-text">Community Highlights</span></h2>
+                <p class="text-center text-gray-600 mb-12 text-xs sm:text-sm md:text-base"><span class="skeleton-text">Latest updates and announcements from MDRRMO Padre Garcia</span></p>
+
+                <div class="w-full max-w-6xl grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Facebook Post Card 1 -->
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-shadow duration-300">
+                        <div class="p-4 border-b border-gray-100">
+                            <div class="flex items-center">
+                                <div class="relative h-10 w-10">
+                                    <div class="absolute inset-0 bg-gray-200 animate-pulse rounded-full z-10" id="mdrrmoLogoSkeleton"></div>
+                                    <img id="mdrrmoLogoImg" src="images/mdrrmo-logo.png" alt="MDRRMO Logo" class="h-10 w-10 rounded-full border border-gray-200 z-20" style="display:none;">
+                                </div>                                
+                                <div class="ml-3">
+                                    <p class="font-semibold text-gray-900 text-sm sm:text-base md:text-lg"><span class="skeleton-text">MDRRMO Padre Garcia</span></p>
+                                    <p class="text-gray-500 text-xs sm:text-sm md:text-base"><span class="skeleton-text">August 13, 2025 · <i class="fas fa-globe-asia text-xs sm:text-sm md:text-base"></i></span></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative w-full h-48">
+                            <div id="cleanlinessSkeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-xl z-20"></div>
+                            <img id="cleanlinessImg" src="images/cleanliness.jpg" alt="Cleanliness Drive" class="w-full h-48 object-cover rounded-xl z-10" style="display:none;">
+                        </div>                        
+                        <div class="p-4">
+                            <p class="text-gray-800 text-xs sm:text-sm md:text-base"><span class="skeleton-text">Public Market: The MDRRMO is not only involved in rescue operations, but always working hand-in-hand with the MENRO and MEO to ensure cleanliness and sanitation efforts for the benefit of our fellow citizens.</span></p>
+                            <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+                                <div class="flex items-center text-gray-500 text-xs sm:text-sm md:text-base">
+                                    <span class="skeleton-text"><i class="fas fa-thumbs-up text-blue-500 skeleton-text"></i> 27</span>
+                                </div>
+                                <div class="text-gray-500 text-xs sm:text-sm md:text-base">
+                                    <span class="skeleton-text">12 comments · 10 shares</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+        
+                    <!-- Facebook Post Card 2 -->
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-shadow duration-300">
+                        <div class="p-4 border-b border-gray-100">
+                            <div class="flex items-center">
+                                <div class="relative h-10 w-10">
+                                    <div class="absolute inset-0 bg-gray-200 animate-pulse rounded-full z-10" id="mdrrmoLogoSkeleton2"></div>
+                                    <img id="mdrrmoLogoImg2" src="images/mdrrmo-logo.png" alt="MDRRMO Logo" class="h-10 w-10 rounded-full border border-gray-200 z-20" style="display:none;">
+                                </div>                                
+                                <div class="ml-3">
+                                    <p class="font-semibold text-gray-900 text-sm sm:text-base md:text-lg"><span class="skeleton-text">MDRRMO Padre Garcia</span></p>
+                                    <p class="text-gray-500 text-xs sm:text-sm md:text-base"><span class="skeleton-text">August 5, 2025 · <i class="fas fa-globe-asia text-xs sm:text-sm md:text-base"></i></span></p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="relative w-full h-48">
+                            <div id="searchAndRescueSkeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-xl z-20"></div>
+                            <img id="searchAndRescueImg" src="images/search-and-rescue.jpg" alt="Search and Rescue" class="w-full h-48 object-cover rounded-xl z-10" style="display:none;">
+                        </div>
+                        <div class="p-4">
+                            <p class="text-gray-800 text-xs sm:text-sm md:text-base"><span class="skeleton-text">The Municipal Disaster Risk Reduction and Management Office (MDRRMO) conducted a Basic Search and Rescue Seminar at the Municipal Police Station (MPS) in Padre Garcia, under the leadership of PMAJ Frank Davis R. Tuddao. August 5, 2025 at 0930H</span></p>
+                            <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+                                <div class="flex items-center text-gray-500 text-xs sm:text-sm md:text-base">
+                                    <span class="skeleton-text"><i class="fas fa-thumbs-up text-blue-500 skeleton-text"></i> 78</span>
+                                </div>
+                                <div class="text-gray-500 text-xs sm:text-sm md:text-base">
+                                    <span class="skeleton-text">24 comments · 38 shares</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+        
+                    <!-- Facebook Page Plugin Card - Redesigned to match other cards -->
+                    <div class="bg-white rounded-xl shadow-lg border border-gray-200 overflow-hidden hover:shadow-xl transition-shadow duration-300">
+                        <div class="p-4 border-b border-gray-100">
+                            <div class="flex items-center">
+                                <div class="relative h-10 w-10">
+                                    <div class="absolute inset-0 bg-gray-200 animate-pulse rounded-full z-10" id="mdrrmoLogoSkeleton3"></div>
+                                    <img id="mdrrmoLogoImg3" src="images/mdrrmo-logo.png" alt="MDRRMO Logo" class="h-10 w-10 rounded-full border border-gray-200 z-20" style="display:none;">
+                                </div>                                
+                                <div class="ml-3">
+                                    <p class="font-semibold text-gray-900 text-sm sm:text-base md:text-lg"><span class="skeleton-text">MDRRMO Padre Garcia</span></p>
+                                    <p class="text-gray-500 text-xs sm:text-sm md:text-base"><span class="skeleton-text">Official Page <i class="fas fa-check-circle text-blue-500 text-xs sm:text-sm md:text-base skeleton-text"></i></span></p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="relative w-full h-48 overflow-hidden">
+                            <iframe 
+                                src="https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fmdrrmopadregarcia&tabs=timeline&width=340&height=500&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=true&appId"
+                                class="absolute top-0 left-0 w-full h-[500px] border-none overflow-hidden"
+                                allowfullscreen="true"
+                                allow="autoplay; clipboard-write; encrypted-media; picture-in-picture; web-share"></iframe>
+                        </div>
+                        
+                        <div class="p-4">
+                            <p class="text-gray-800 text-xs sm:text-sm md:text-base mb-4"><span class="skeleton-text">Get the latest updates, announcements, and emergency information from the official MDRRMO Padre Garcia Facebook page.</span></p>
+                            <a href="https://www.facebook.com/mdrrmopadregarcia" target="_blank" class="inline-flex items-center justify-center w-full px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-xs sm:text-sm md:text-base">
+                                <i class="fab fa-facebook-f mr-2 skeleton-text"></i> <span class="skeleton-text">Follow us on Facebook</span>
+                            </a>
+                            <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
+                                <div class="flex items-center text-gray-500 text-xs sm:text-sm md:text-base">
+                                    <span class="skeleton-text"><i class="fas fa-users text-blue-500 skeleton-text"></i> Community Page</span>
+                                </div>
+                                <div class="text-gray-500 text-xs sm:text-sm md:text-base">
+                                    <span class="skeleton-text">Official Updates</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Footer -->
+        <footer class="relative pt-16 pb-10 overflow-hidden bg-gradient-to-br from-[#0f172a] via-[#1e3a8a] to-[#1e40af]">
+            <!-- Bottom Wave Elements -->
+            <div class="absolute bottom-0 left-0 w-full overflow-hidden leading-[0]">
+                <svg class="relative block w-full h-[50px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                    <path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" opacity="0.15" fill="#3b82f6"></path>
+                </svg>
+                <div class="absolute bottom-0 left-0 w-full">
+                    <svg class="relative block w-full h-[40px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                        <path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" opacity="0.1" fill="#60a5fa"></path>
+                    </svg>
+                </div>
+                <div class="absolute bottom-0 left-0 w-full">
+                    <svg class="relative block w-full h-[30px]" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 120" preserveAspectRatio="none">
+                        <path d="M0,0V46.29c47.79,22.2,103.59,32.17,158,28,70.36-5.37,136.33-33.31,206.8-37.5C438.64,32.43,512.34,53.67,583,72.05c69.27,18,138.3,24.88,209.4,13.08,36.15-6,69.85-17.84,104.45-29.34C989.49,25,1113-14.29,1200,52.47V0Z" opacity="0.05" fill="#93c5fd"></path>
+                    </svg>
+                </div>
+            </div>
+        
+            <!-- Glowing Orbs -->
+            <div class="absolute top-1/4 left-[10%] w-64 h-64 rounded-full bg-blue-500/10 blur-[100px]"></div>
+            <div class="absolute bottom-1/3 right-[15%] w-72 h-72 rounded-full bg-indigo-500/10 blur-[100px]"></div>
+        
+            <!-- Footer Content -->
+            <div class="container relative z-10 mx-auto px-6">
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-10 mb-14">
+                    <!-- Brand Column -->
+                    <div class="md:col-span-4 flex flex-col space-y-4">
+                        <div class="flex items-center gap-3 mb-4">
+                            <div class="p-2 bg-white/10 backdrop-blur-md rounded-lg shadow-lg">
+                                <div class="relative h-10 w-10">
+                                    <div id="landingLogoSkeleton" class="absolute inset-0 bg-gray-200 animate-pulse rounded-lg"></div>
+                                    <img id="landingLogoImg" src="images/logo.png" alt="Responsys Logo" class="h-10 w-10 rounded-lg" style="display:none;">
+                                </div>
+                            </div>
+                            <div>
+                                <h3 class="text-lg sm:text-xl md:text-2xl font-bold text-white tracking-wide"><span class="skeleton-text">Responsys</span></h3>
+                                <p class="text-blue-200 text-xs sm:text-sm md:text-base"><span class="skeleton-text">Incident Management System</span></p>
+                            </div>
+                        </div>
+                        <p class="text-gray-300 leading-relaxed text-xs sm:text-sm md:text-base">
+                            <span class="skeleton-text">Empowering the community of Padre Garcia with tools to report incidents and access critical emergency information for a safer, more responsive municipality.</span>
+                        </p>
+                        <!-- Social Icons -->
+                        <div class="flex space-x-4 mt-6">
+                            <a href="#" class="footer-social-icon" aria-label="Facebook">
+                                <i class="fab fa-facebook-f skeleton-text"></i>
+                            </a>
+                            <a href="#" class="footer-social-icon" aria-label="Twitter">
+                                <i class="fab fa-twitter skeleton-text"></i>
+                            </a>
+                            <a href="#" class="footer-social-icon" aria-label="Instagram">
+                                <i class="fab fa-instagram skeleton-text"></i>
+                            </a>
+                            <a href="mailto:info@responsysgarcia.com" class="footer-social-icon" aria-label="Email">
+                                <i class="fas fa-envelope skeleton-text"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <!-- Quick Links -->
+                    <div class="md:col-span-2 flex flex-col">
+                        <h4 class="text-base sm:text-lg md:text-xl text-white font-semibold mb-5 footer-heading"><span class="skeleton-text">Quick Links</span></h4>
+                        <ul class="space-y-3">
+                            <li><a href="#hero-section" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">Home</span></a></li>
+                            <li><a href="incident_report" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">Report Incident</span></a></li>
+                            <li><a href="#hazard-map-section" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">Hazard Map</span></a></li>
+                            <li><a href="#hotlines-section" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">Hotlines</span></a></li>
+                            <li><a href="#faq-section" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">FAQs</span></a></li>
+                        </ul>
+                    </div>
+                    <!-- Legal -->
+                    <div class="md:col-span-2 flex flex-col">
+                        <h4 class="text-base sm:text-lg md:text-xl text-white font-semibold mb-5 footer-heading"><span class="skeleton-text">Legal</span></h4>
+                        <ul class="space-y-3">
+                            <li><a href="#" id="termsLink" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">Terms & Conditions</span></a></li>
+                            <li><a href="#" id="privacyLink" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">Data Privacy & Policy</span></a></li>
+                            <li><a href="#" id="cookiesLink" class="footer-link text-xs sm:text-sm md:text-base skeleton-text"><span class="skeleton-text">Cookies Policy</span></a></li>
+                        </ul>
+                    </div>
+                    <!-- Contact -->
+                    <div class="md:col-span-4 flex flex-col">
+                        <h4 class="text-base sm:text-lg md:text-xl text-white font-semibold mb-5 footer-heading"><span class="skeleton-text">Contact Us</span></h4>
+                        <ul class="space-y-3">
+                            <li class="flex items-start">
+                                <i class="fas fa-map-marker-alt text-blue-400 mt-1.5 mr-3 skeleton-text"></i>
+                                <span class="text-gray-300 text-xs sm:text-sm md:text-base skeleton-text">Municipal Building, Padre Garcia, Batangas, Philippines</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-phone text-blue-400 mr-3 skeleton-text"></i>
+                                <span class="text-gray-300 text-xs sm:text-sm md:text-base skeleton-text">(043) 515-7424</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-envelope text-blue-400 mr-3 skeleton-text"></i>
+                                <span class="text-gray-300 text-xs sm:text-sm md:text-base skeleton-text">info@responsysgarcia.com</span>
+                            </li>
+                        </ul>
+                        <a href="incident_report" class="mt-6 inline-flex items-center justify-center bg-red-600 hover:bg-red-700 text-white py-2 px-4 rounded-lg transition-all shadow-lg hover:shadow-red-500/30 group text-xs sm:text-sm md:text-base">
+                            <i class="fas fa-exclamation-triangle mr-2 group-hover:animate-pulse skeleton-text"></i>
+                            <span class="skeleton-text">Report Emergency</span>
+                        </a>
+                    </div>
+                </div>
+                <!-- Bottom Bar -->
+                <div class="pt-8 border-t border-blue-800/30">
+                    <div class="flex flex-col md:flex-row justify-between items-center">
+                        <p class="text-gray-400 text-xs sm:text-sm md:text-base text-center md:text-left mb-4 md:mb-0">
+                            <span class="skeleton-text">&copy; 2025 Responsys System. All rights reserved.</span>
+                        </p>
+                        <p class="text-gray-400 text-xs sm:text-sm md:text-base">
+                            <span class="skeleton-text">Designed by <span class="text-blue-400 skeleton-text">Databaes Group</span> of Batangas State University</span>
+                        </p>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Animated Particles -->
+            <div class="absolute inset-0 pointer-events-none overflow-hidden">
+                <div class="footer-particle" style="top: 20%; left: 10%;"></div>
+                <div class="footer-particle" style="top: 60%; left: 30%;"></div>
+                <div class="footer-particle" style="top: 40%; left: 70%;"></div>
+                <div class="footer-particle" style="top: 70%; left: 85%;"></div>
+                <div class="footer-particle" style="top: 80%; left: 50%;"></div>
+            </div>
+        </footer>
+
+        <!-- Terms and Conditions Modal -->
+        <div id="termsModal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-4 sm:p-0">
+            <div class="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300" id="termsOverlay"></div>
+            <div class="relative bg-white w-full max-w-2xl rounded-xl shadow-2xl transform transition-all duration-300 max-h-[80vh] flex flex-col opacity-0 scale-95">
+                <!-- Header - Compact and attractive -->
+                <div class="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-t-xl sticky top-0 z-10">
+                    <h2 class="text-xl font-bold text-gray-800">Terms and Conditions</h2>
+                    <button id="closeTerms" class="text-gray-500 hover:text-gray-700 transition-colors p-2 rounded-full hover:bg-gray-100">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="overflow-y-auto p-4 custom-scrollbar flex-grow">
+                    <div class="prose prose-sm max-w-none text-gray-600">
+                        <!-- Section 1 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">1. Acceptance of Terms</h3>
+                            <p class="text-sm">By accessing and using the Responsys Incident Management System (the "Service"), you agree to be bound by these Terms and Conditions. If you do not agree to these terms, please do not use the Service.</p>
+                        </div>
+                        <!-- Section 2 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">2. Description of Service</h3>
+                            <p class="text-sm">Responsys is an incident management system for the Municipality of Padre Garcia that allows citizens to report emergencies or hazards. The platform facilitates communication between citizens and emergency response teams.</p>
+                        </div>
+                        <!-- Section 3 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">3. User Responsibilities</h3>
+                            <p class="text-sm mb-2">Users of the Service agree to:</p>
+                            <ul class="text-sm space-y-1 pl-4">
+                                <li class="term-list-item">Provide accurate and truthful information when reporting incidents</li>
+                                <li class="term-list-item">Not use the Service to make false reports or create hoaxes</li>
+                                <li class="term-list-item">Not use the Service to harass, threaten, or intimidate others</li>
+                                <li class="term-list-item">Not interfere with the proper working of the Service</li>
+                                <li class="term-list-item">Comply with all applicable laws and regulations</li>
+                                <li class="term-list-item">Understand that personal information (such as name, contact details, and other identifiers) may be collected for tracking and accountability purposes when reporting incidents</li>
+                            </ul>
+                        </div>
+                        <!-- Section 4 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">4. Content Submission</h3>
+                            <p class="text-sm">By submitting content (including incident reports, photos, descriptions, and personal information), you grant the Municipality of Padre Garcia a non-exclusive, royalty-free license to use, reproduce, and distribute such content for the purpose of emergency response, management, and accountability.</p>
+                        </div>
+                        <!-- Section 5 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">5. Privacy</h3>
+                            <p class="text-sm">Your use of the Service is also governed by our Privacy Policy. Personal information collected through the Service will be used for emergency response, tracking, and accountability purposes, and will be protected in accordance with applicable privacy laws.</p>
+                        </div>
+                        <!-- Section 6 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">6. Limitation of Liability</h3>
+                            <p class="text-sm">The Service is provided "as is" without warranties of any kind. The Municipality of Padre Garcia and its officials shall not be liable for any direct, indirect, incidental, special, or consequential damages resulting from the use or inability to use the Service.</p>
+                        </div>
+                        
+                        <!-- Section 7 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">7. Service Availability</h3>
+                            <p class="text-sm">While we strive to keep the Service operational at all times, we do not guarantee uninterrupted access. The Service may be unavailable during maintenance periods or due to technical issues.</p>
+                        </div>
+                        
+                        <!-- Section 8 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">8. Changes to These Terms</h3>
+                            <p class="text-sm">We reserve the right to modify these Terms and Conditions at any time. Continued use of the Service after such modifications constitutes acceptance of the updated terms.</p>
+                        </div>
+                        
+                        <!-- Section 9 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">9. Governing Law</h3>
+                            <p class="text-sm">These Terms and Conditions shall be governed by and construed in accordance with the laws of the Republic of the Philippines.</p>
+                        </div>
+                        
+                        <!-- Section 10 -->
+                        <div class="mb-4">
+                            <h3 class="text-blue-700 font-semibold text-base mb-1">10. Contact Information</h3>
+                            <p class="text-sm">For questions or concerns regarding these Terms and Conditions, please contact the Municipality of Padre Garcia MDRRMO at (043) 515-7424.</p>
+                        </div>
+
+                        <div class="text-xs text-gray-500 text-right mt-6">
+                            Last updated: November 15, 2025
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer with action button -->
+                <div class="p-4 border-t border-gray-200 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-b-xl sticky bottom-0">
+                    <div class="flex justify-end">
+                        <button id="acceptTerms" class="px-4 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700 transition shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 font-medium">
+                            I Understand
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Data Privacy & Policy Modal -->
+        <div id="privacyModal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-4 sm:p-0">
+            <div class="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300" id="privacyOverlay"></div>
+            <div class="relative bg-white w-full max-w-2xl rounded-xl shadow-2xl transform transition-all duration-300 max-h-[80vh] flex flex-col opacity-0 scale-95">
+                <!-- Header -->
+                <div class="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-t-xl sticky top-0 z-10">
+                    <h2 class="text-xl font-bold text-gray-800">Data Privacy & Policy</h2>
+                    <button id="closePrivacy" class="text-gray-500 hover:text-gray-700 transition-colors p-2 rounded-full hover:bg-gray-100">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <div class="overflow-y-auto p-4 custom-scrollbar flex-grow">
+                    <div class="prose prose-sm max-w-none text-gray-600">
+                        <!-- Section 1 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">1. Introduction</h3>
+                            <p class="text-sm">This Privacy Policy explains how Responsys (operated by the Municipality of Padre Garcia) collects, uses, and protects your personal information when you use our incident management system. We respect your privacy and are committed to protecting your personal data.</p>
+                        </div>
+                        <!-- Section 2 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">2. Information We Collect</h3>
+                            <p class="text-sm mb-2">We may collect the following types of information:</p>
+                            <ul class="text-sm space-y-1 pl-4">
+                                <li class="privacy-list-item">Personal identification information (name, email address, phone number, and other identifiers)</li>
+                                <li class="privacy-list-item">Location data when reporting incidents</li>
+                                <li class="privacy-list-item">Photos and descriptions of incidents you report</li>
+                                <li class="privacy-list-item">Usage data on how you interact with our system</li>
+                            </ul>
+                        </div>
+                        <!-- Section 3 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">3. How We Use Your Information</h3>
+                            <p class="text-sm mb-2">We use your information for the following purposes:</p>
+                            <ul class="text-sm space-y-1 pl-4">
+                                <li class="privacy-list-item">To coordinate emergency responses to reported incidents</li>
+                                <li class="privacy-list-item">To maintain a record of incidents for disaster management</li>
+                                <li class="privacy-list-item">To communicate with you about your reported incidents</li>
+                                <li class="privacy-list-item">To improve our services and system functionality</li>
+                                <li class="privacy-list-item">To comply with legal obligations</li>
+                                <li class="privacy-list-item">To track and ensure accountability for incident reports</li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Section 4 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">4. Data Security</h3>
+                            <p class="text-sm">We implement appropriate technical and organizational measures to protect your personal data against unauthorized access, alteration, disclosure, or destruction. However, no method of transmission over the internet or electronic storage is 100% secure, so we cannot guarantee absolute security.</p>
+                        </div>
+                        
+                        <!-- Section 5 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">5. Data Sharing and Disclosure</h3>
+                            <p class="text-sm">We may share your information with:</p>
+                            <ul class="text-sm space-y-1 pl-4">
+                                <li class="privacy-list-item">Emergency response agencies and personnel as necessary</li>
+                                <li class="privacy-list-item">Government authorities when required by law</li>
+                                <li class="privacy-list-item">Service providers who assist us in operating the system</li>
+                            </ul>
+                            <p class="text-sm mt-2">We will not sell, rent, or lease your personal information to commercial third parties.</p>
+                        </div>
+                        
+                        <!-- Section 6 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">6. Data Retention</h3>
+                            <p class="text-sm">We retain your personal information for as long as necessary to fulfill the purposes outlined in this Privacy Policy, unless a longer retention period is required by law. Incident reports may be kept for historical and statistical purposes.</p>
+                        </div>
+                        
+                        <!-- Section 7 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">7. Your Privacy Rights</h3>
+                            <p class="text-sm">Under the Data Privacy Act of 2012 (Republic Act No. 10173), you have rights regarding your personal data, including:</p>
+                            <ul class="text-sm space-y-1 pl-4">
+                                <li class="privacy-list-item">Right to be informed about how your data is processed</li>
+                                <li class="privacy-list-item">Right to access your personal data</li>
+                                <li class="privacy-list-item">Right to correct inaccurate or incomplete data</li>
+                                <li class="privacy-list-item">Right to object to processing of your data</li>
+                                <li class="privacy-list-item">Right to erasure or blocking of data</li>
+                                <li class="privacy-list-item">Right to file a complaint</li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Section 8 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">8. Children's Privacy</h3>
+                            <p class="text-sm">Our system is not intended for children under 13 years of age. We do not knowingly collect personal information from children under 13. If you believe we have collected data from a child, please contact us.</p>
+                        </div>
+                        
+                        <!-- Section 9 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">9. Policy Updates</h3>
+                            <p class="text-sm">We may update this Privacy Policy from time to time to reflect changes in our practices or legal requirements. We will notify users of any material changes through our system or website.</p>
+                        </div>
+                        
+                        <!-- Section 10 -->
+                        <div class="mb-4">
+                            <h3 class="text-indigo-700 font-semibold text-base mb-1">10. Contact Information</h3>
+                            <p class="text-sm">For questions or concerns about this Privacy Policy or our data practices, please contact the Municipality of Padre Garcia MDRRMO at (043) 515-7424 or email info@responsysgarcia.com.</p>
+                        </div>
+
+                        <div class="text-xs text-gray-500 text-right mt-6">
+                            Last updated: November 15, 2025
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer with action button -->
+                <div class="p-4 border-t border-gray-200 bg-gradient-to-r from-indigo-50 to-purple-50 rounded-b-xl sticky bottom-0">
+                    <div class="flex justify-end">
+                        <button id="acceptPrivacy" class="px-4 py-2 bg-indigo-600 text-white text-sm rounded-lg hover:bg-indigo-700 transition shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 font-medium">
+                            I Understand
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Cookies Policy Modal -->
+        <div id="cookiesModal" class="fixed inset-0 z-[9999] hidden flex items-center justify-center p-4 sm:p-0">
+            <div class="absolute inset-0 bg-black/40 backdrop-blur-sm transition-opacity duration-300" id="cookiesOverlay"></div>
+            <div class="relative bg-white w-full max-w-2xl rounded-xl shadow-2xl transform transition-all duration-300 max-h-[80vh] flex flex-col opacity-0 scale-95">
+                <!-- Header -->
+                <div class="flex justify-between items-center p-4 border-b border-gray-200 bg-gradient-to-r from-blue-50 to-green-50 rounded-t-xl sticky top-0 z-10">
+                    <h2 class="text-xl font-bold text-gray-800">Cookies Policy</h2>
+                    <button id="closeCookies" class="text-gray-500 hover:text-gray-700 transition-colors p-2 rounded-full hover:bg-gray-100">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                
+                <!-- Scrollable Content -->
+                <div class="overflow-y-auto p-4 custom-scrollbar flex-grow">
+                    <div class="prose prose-sm max-w-none text-gray-600">
+                        <!-- Section 1 -->
+                        <div class="mb-4">
+                            <h3 class="text-green-700 font-semibold text-base mb-1">1. Introduction</h3>
+                            <p class="text-sm">This Cookies Policy explains how Responsys (operated by the Municipality of Padre Garcia) uses cookies and similar technologies to recognize you when you visit our incident management system. It explains what these technologies are and why we use them, as well as your rights to control our use of them.</p>
+                        </div>
+                        
+                        <!-- Section 2 -->
+                        <div class="mb-4">
+                            <h3 class="text-green-700 font-semibold text-base mb-1">2. What Are Cookies?</h3>
+                            <p class="text-sm">Cookies are small data files that are placed on your computer or mobile device when you visit a website. Cookies are widely used by website owners to make their websites work efficiently and provide reporting information.</p>
+                            <p class="text-sm mt-2">Cookies set by the website owner (in this case, Responsys) are called "first-party cookies". Cookies set by parties other than the website owner are called "third-party cookies". Third-party cookies enable third-party features or functionality to be provided on or through the website (e.g. advertising, interactive content, and analytics).</p>
+                        </div>
+                        
+                        <!-- Section 3 -->
+                        <div class="mb-4">
+                            <h3 class="text-green-700 font-semibold text-base mb-1">3. Why Do We Use Cookies?</h3>
+                            <p class="text-sm mb-2">We use cookies for several reasons:</p>
+                            <ul class="text-sm space-y-1 pl-4">
+                                <li class="cookies-list-item">Essential cookies: These are necessary for the website to function properly and cannot be switched off in our systems.</li>
+                                <li class="cookies-list-item">Performance cookies: These allow us to count visits and traffic sources so we can measure and improve the performance of our site.</li>
+                                <li class="cookies-list-item">Functional cookies: These enable the website to provide enhanced functionality and personalization.</li>
+                                <li class="cookies-list-item">Session state cookies: These cookies maintain your logged-in state and interaction with the emergency reporting features.</li>
+                            </ul>
+                        </div>
+                        
+                        <!-- Section 4 -->
+                        <div class="mb-4">
+                            <h3 class="text-green-700 font-semibold text-base mb-1">4. Types of Cookies We Use</h3>
+                            <p class="text-sm mb-2">The specific types of cookies served through our website include:</p>
+                            
+                            <h4 class="text-green-600 font-medium text-sm my-2">Essential Website Cookies</h4>
+                            <p class="text-sm">These cookies are strictly necessary to provide you with services available through our website and to use some of its features, such as access to secure areas. Because these cookies are strictly necessary to deliver the website, you cannot refuse them without impacting how our website functions.</p>
+                            
+                            <h4 class="text-green-600 font-medium text-sm my-2">Performance & Functionality Cookies</h4>
+                            <p class="text-sm">These cookies are used to enhance the performance and functionality of our website but are non-essential to their use. However, without these cookies, certain functionality may become unavailable.</p>
+                        </div>
+                        
+                        <!-- Section 5 -->
+                        <div class="mb-4">
+                            <h3 class="text-green-700 font-semibold text-base mb-1">5. How Can You Control Cookies?</h3>
+                            <p class="text-sm">You have the right to decide whether to accept or reject cookies. You can exercise your cookie preferences by clicking on the appropriate opt-out links provided in our cookie management tool.</p>
+                            <p class="text-sm mt-2">You can also set or amend your web browser controls to accept or refuse cookies. If you choose to reject cookies, you may still use our website though your access to some functionality and areas of our website may be restricted.</p>
+                        </div>
+                        
+                        <!-- Section 6 -->
+                        <div class="mb-4">
+                            <h3 class="text-green-700 font-semibold text-base mb-1">6. Policy Updates</h3>
+                            <p class="text-sm">We may update this Cookies Policy from time to time in order to reflect changes to the cookies we use or for other operational, legal, or regulatory reasons. Please therefore revisit this policy regularly to stay informed about our use of cookies and related technologies.</p>
+                            <p class="text-sm mt-2">The date at the bottom of this policy indicates when it was last updated.</p>
+                        </div>
+                        
+                        <!-- Section 7 -->
+                        <div class="mb-4">
+                            <h3 class="text-green-700 font-semibold text-base mb-1">7. Contact Information</h3>
+                            <p class="text-sm">If you have any questions about our use of cookies or other technologies, please contact the Municipality of Padre Garcia MDRRMO at (043) 515-7424 or email cookies@responsys.gov.ph.</p>
+                        </div>
+                        
+                        <div class="text-xs text-gray-500 text-right mt-6">
+                            Last updated: May 15, 2025
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Footer with action button -->
+                <div class="p-4 border-t border-gray-200 bg-gradient-to-r from-blue-50 to-green-50 rounded-b-xl sticky bottom-0">
+                    <div class="flex justify-end">
+                        <button id="acceptCookies" class="px-4 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 transition shadow-md hover:shadow-lg transform hover:-translate-y-0.5 active:translate-y-0 font-medium">
+                            I Understand
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+<script src="js/qgis2web_expressions.js"></script>
+<!-- <script src="js/leaflet.js"></script> -->
+<!-- <script src="js/L.Control.Layers.Tree.min.js"></script> -->
+<script src="js/L.Control.Locate.min.js"></script>
+<script src="js/leaflet.rotatedMarker.js"></script>
+<script src="js/leaflet.pattern.js"></script>
+<script src="js/leaflet-hash.js"></script>
+<script src="js/Autolinker.min.js"></script>
+<script src="js/rbush.min.js"></script>
+<script src="js/labelgun.min.js"></script>
+<script src="js/labels.js"></script>
+<script src="js/leaflet-measure.js"></script>
+<script src="js/leaflet-search.js"></script>
+
+<!-- GeoJSON Data -->
+<script src="data/PG_Brgy_Boundary_Cadastral_edited_1.js"></script>
+<script src="data/Buildings_2.js"></script>
+
+<!-- Initialize Map (Make sure it's the last script to load) -->
+<!-- <script src="js/map-init.js"></script> -->
+<script src="js/hazards/citizen_hazards.js"></script>
+
+<!-- FAQ Functionality -->
+<script src="js/landing_page.js"></script>
+<script src="js/skeleton-loading.js"></script>
+<script>
+    if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js')
+        // .then(reg => console.log('Service Worker registered', reg))
+        .catch(err => console.error('Service Worker registration failed', err));
+    }
+
+    const navbarToggle = document.getElementById('navbar-toggle');
+    const mobileNavbar = document.getElementById('mobile-navbar');
+
+    // Toggle mobile navbar
+    navbarToggle.onclick = function() {
+        mobileNavbar.classList.toggle('hidden');
+    };
+
+    // Hide mobile navbar when resizing to desktop
+    window.addEventListener('resize', function() {
+        if (window.innerWidth >= 768) {
+            mobileNavbar.classList.add('hidden');
+        }
+    });
+
+    // Recent Events Card Toggle for small screens
+    function checkScreen() {
+        const card = document.getElementById('recent-events-card');
+        const btn = document.getElementById('toggle-events-btn');
+        if (window.innerWidth <= 640) {
+            card.style.display = 'none';
+            btn.style.display = 'flex';
+        } else {
+            card.style.display = '';
+            btn.style.display = 'none';
+        }
+    }
+    window.addEventListener('resize', checkScreen);
+    window.addEventListener('DOMContentLoaded', checkScreen);
+
+    document.getElementById('toggle-events-btn').onclick = function() {
+        const card = document.getElementById('recent-events-card');
+        if (card.style.display === 'none' || card.style.display === '') {
+            card.style.display = 'block';
+        } else {
+            card.style.display = 'none';
+        }
+    };
+
+    document.getElementById('close-events-card').onclick = function() {
+        document.getElementById('recent-events-card').style.display = 'none';
+        document.getElementById('toggle-events-btn').style.display = 'flex';
+    };
+</script>
+</body>
+</html>

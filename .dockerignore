@@ -1,0 +1,16 @@
+.env
+.env.*
+.git
+.github
+.vscode
+node_modules
+vendor
+storage
+responsys.sql
+images/uploads/*
+!images/uploads/.htaccess
+images/report_pictures/*
+!images/report_pictures/.htaccess
+images/profile_pics/*
+!images/profile_pics/default.webp
+*.log
