@@ -14,6 +14,15 @@ header('Content-Type: application/json');
 
 try {
     if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $emailSettings = ['EMAIL_HOST', 'EMAIL_USERNAME', 'EMAIL_PASSWORD', 'EMAIL_PORT', 'EMAIL_FROM', 'EMAIL_FROM_NAME', 'EMAIL_SECURE'];
+        foreach ($emailSettings as $key) {
+            if (empty($_ENV[$key])) {
+                http_response_code(503);
+                echo json_encode(['status' => 'error', 'message' => 'Email delivery is not configured for this deployment.']);
+                exit;
+            }
+        }
+
         $email = $_POST['email'];
         
         // Check if email exists and get user_id

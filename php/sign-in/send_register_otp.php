@@ -13,6 +13,14 @@ header('Content-Type: application/json');
 
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $emailSettings = ['EMAIL_HOST1', 'EMAIL_USERNAME1', 'EMAIL_PASSWORD1', 'EMAIL_PORT1', 'EMAIL_FROM1', 'EMAIL_FROM_NAME1', 'EMAIL_SECURE1'];
+    foreach ($emailSettings as $key) {
+        if (empty($_ENV[$key])) {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'message' => 'Email delivery is not configured for this deployment.']);
+            exit;
+        }
+    }
 
     // --- BLOCK ALL OTP REQUESTS FOR 2 MINUTES ---
     if (isset($_SESSION['last_otp_time'])) {

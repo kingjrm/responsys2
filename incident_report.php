@@ -2,7 +2,7 @@
 require_once __DIR__ . '/php/load_env.php';
 loadEnv(__DIR__ . '/.env');
 
-$siteKey = $_ENV['TURNSTILE_SITE_KEY'];
+$siteKey = $_ENV['TURNSTILE_SITE_KEY'] ?? '';
 
 $user_id = $_SESSION['user_id'] ?? null;
 $user_name = '';

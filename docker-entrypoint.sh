@@ -26,4 +26,6 @@ chown -R www-data:www-data \
     "$image_dir/profile_pics" \
     "$image_dir/report_pictures"
 
+php /var/www/html/php/migrate.php
+
 exec docker-php-entrypoint "$@"

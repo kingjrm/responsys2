@@ -11,47 +11,15 @@ services:
       mountPath: /var/www/html/images
       sizeGB: 1
     envVars:
-      - key: DB_HOST
-        sync: false
-      - key: DB_USER
-        sync: false
-      - key: DB_PASS
-        sync: false
-      - key: DB_NAME
-        sync: false
-      - key: RECAPTCHA_SITE_KEY
-        sync: false
-      - key: RECAPTCHA_SECRET_KEY
-        sync: false
-      - key: TURNSTILE_SITE_KEY
-        sync: false
-      - key: TURNSTILE_SECRET_KEY
-        sync: false
-      - key: EMAIL_HOST
-        sync: false
-      - key: EMAIL_USERNAME
-        sync: false
-      - key: EMAIL_PASSWORD
-        sync: false
-      - key: EMAIL_PORT
-        sync: false
-      - key: EMAIL_FROM
-        sync: false
-      - key: EMAIL_FROM_NAME
-        sync: false
-      - key: EMAIL_SECURE
-        sync: false
-      - key: EMAIL_HOST1
-        sync: false
-      - key: EMAIL_USERNAME1
-        sync: false
-      - key: EMAIL_PASSWORD1
-        sync: false
-      - key: EMAIL_PORT1
-        sync: false
-      - key: EMAIL_FROM1
-        sync: false
-      - key: EMAIL_FROM_NAME1
-        sync: false
-      - key: EMAIL_SECURE1
-        sync: false
+      - key: DATABASE_URL
+        fromDatabase:
+          name: responsys-db
+          property: connectionString
+      - key: BOOTSTRAP_ADMIN_PASSWORD
+        generateValue: true
+
+databases:
+  - name: responsys-db
+    databaseName: responsys
+    user: responsys
+    plan: basic-256mb

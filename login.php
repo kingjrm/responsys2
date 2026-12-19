@@ -34,7 +34,7 @@ if (isset($_SESSION['user']) && $_SESSION['user'] === true) {
     exit();
 }
 
-$siteKey = $_ENV['TURNSTILE_SITE_KEY'];
+$siteKey = $_ENV['TURNSTILE_SITE_KEY'] ?? '';
 ?>
 
 <!DOCTYPE html>

@@ -4,7 +4,7 @@ session_start();
 require_once __DIR__ . '/../../php/load_env.php';
 loadEnv(dirname(__DIR__, 2) . '/.env');
 
-$siteKey = $_ENV['TURNSTILE_SITE_KEY'];
+$siteKey = $_ENV['TURNSTILE_SITE_KEY'] ?? '';
 
 date_default_timezone_set('Asia/Manila');
 $currentTime = date('H:i:s'); 

@@ -7,7 +7,13 @@ require_once __DIR__ . '/../../load_env.php';
 loadEnv(dirname(__DIR__, 3) . '/.env');
 
 $turnstile_response = $_POST['cf-turnstile-response'] ?? '';
-$secret_key = $_ENV['TURNSTILE_SECRET_KEY'];
+$secret_key = $_ENV['TURNSTILE_SECRET_KEY'] ?? '';
+if ($secret_key === '') {
+    http_response_code(503);
+    echo json_encode(['success' => false, 'error' => 'CAPTCHA is not configured for this deployment.']);
+    if (isset($conn)) $conn->close();
+    exit;
+}
 
 if (empty($turnstile_response)) {
     echo json_encode([

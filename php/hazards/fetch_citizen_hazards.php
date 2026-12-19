@@ -35,7 +35,7 @@ try {
         'status' => 'error',
         'message' => 'Database error: ' . $e->getMessage()
     ]);
-    if (isset($stmt) && $stmt instanceof mysqli_stmt) {
+    if (isset($stmt) && $stmt instanceof PostgresStatement) {
         $stmt->close();
     }
     if (isset($conn)) $conn->close();

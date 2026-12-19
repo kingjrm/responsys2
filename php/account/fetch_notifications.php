@@ -103,14 +103,14 @@ try {
         apcu_store($cacheKey, $response, NOTIF_CACHE_TTL);
     }
     echo json_encode($response);
-    if (isset($stmt) && $stmt instanceof mysqli_stmt) {
+    if (isset($stmt) && $stmt instanceof PostgresStatement) {
         $stmt->close();
     }
 
 } catch (Exception $e) {
     http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);
-    if (isset($stmt) && $stmt instanceof mysqli_stmt) {
+    if (isset($stmt) && $stmt instanceof PostgresStatement) {
         $stmt->close();
     }
 } finally {

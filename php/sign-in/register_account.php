@@ -3,7 +3,12 @@ require_once '../../php/db_config.php';
 header('Content-Type: application/json');
 require_once __DIR__ . '/../../php/load_env.php';
 loadEnv(dirname(__DIR__, 2) . '/.env');
-$secret_key = $_ENV['TURNSTILE_SECRET_KEY'];
+$secret_key = $_ENV['TURNSTILE_SECRET_KEY'] ?? '';
+if ($secret_key === '') {
+    http_response_code(503);
+    echo json_encode(['success' => false, 'message' => 'CAPTCHA is not configured for this deployment.']);
+    exit;
+}
 
 $turnstile_response = $_POST['cf-turnstile-response'] ?? '';
 if (empty($turnstile_response)) {

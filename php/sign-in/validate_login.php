@@ -12,7 +12,12 @@ loadEnv(dirname(__DIR__, 2) . '/.env');
 // Check if the form is submitted
 try {
     if ($_SERVER["REQUEST_METHOD"] == "POST") {
-        $secret_key = $_ENV['TURNSTILE_SECRET_KEY'];
+        $secret_key = $_ENV['TURNSTILE_SECRET_KEY'] ?? '';
+        if ($secret_key === '') {
+            http_response_code(503);
+            echo json_encode(['status' => 'error', 'message' => 'CAPTCHA is not configured for this deployment.']);
+            exit;
+        }
 
         $turnstile_response = $_POST['cf-turnstile-response'];
 
@@ -62,25 +67,12 @@ try {
 
         $sql = "SELECT * FROM users WHERE email = ?";
 
-        if (!isset($conn) || $conn === false) {
-            echo json_encode(['status' => 'error', 'message' => 'Database connection error.']);
-            if (isset($conn)) $conn->close();
-            exit();
-        }
-
-        $stmt = mysqli_prepare($conn, $sql);
-
-        if ($stmt === false) {
-            echo json_encode(['status' => 'error', 'message' => 'Database query preparation failed.']);
-            if (isset($conn)) $conn->close();
-            exit();
-        }
-
-        mysqli_stmt_bind_param($stmt, 's', $email);
-        mysqli_stmt_execute($stmt);
-        $result = mysqli_stmt_get_result($stmt);
-        $user = mysqli_fetch_assoc($result);
-        mysqli_stmt_close($stmt);
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param('s', $email);
+        $stmt->execute();
+        $result = $stmt->get_result();
+        $user = $result->fetch_assoc();
+        $stmt->close();
 
         // First check if user exists
         if (!$user) {

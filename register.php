@@ -4,7 +4,7 @@ loadEnv(__DIR__ . '/.env');
 session_start();
 
 $regData = $_SESSION['register_data'] ?? [];
-$siteKey = $_ENV['TURNSTILE_SITE_KEY'];
+$siteKey = $_ENV['TURNSTILE_SITE_KEY'] ?? '';
 ?>
 
 <!DOCTYPE html>
